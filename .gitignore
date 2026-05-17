@@ -1,0 +1,23 @@
+# Virtual Environments
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Machine Learning Model Weights
+*.pth
+*.pt
+backend/models/*.pth
+deepfake_model.pth
+
+# User Uploads / Temp Files
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+
+# Large Video / Test Files
+*.mp4
+*.webm
+
+# OS specific files
+.DS_Store
+Thumbs.db

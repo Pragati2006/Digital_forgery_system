@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Forgery System | Deepfake Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Digital Forgery System</h1>
+            <p>Deepfake Detection & Liveness Verification using CNN-RNN Architecture</p>
+        </header>
+
+        <main class="glass-panel">
+            <div id="upload-section" class="active">
+                <div class="mode-selector mb-4">
+                    <h3 class="text-center mb-3">Select Analysis Mode</h3>
+                    <div class="radio-group">
+                        <label title="Detect AI-generated faces or lip-sync manipulation"><input type="radio" name="mode" value="deepfake" checked> Deepfake</label>
+                        <label title="Detect if the face is a real person or a photo/screen spoof"><input type="radio" name="mode" value="liveness"> Liveness</label>
+                        <label title="Run both Deepfake and Liveness detection"><input type="radio" name="mode" value="both"> Both</label>
+                    </div>
+                </div>
+
+                <div class="upload-card" id="drop-zone">
+                    <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
+                    <h2>Upload Media for Analysis</h2>
+                    <p>Drag & drop your Video or Image file here</p>
+                    <p class="text-sm">or</p>
+                    <input type="file" id="file-input" accept="video/mp4, video/avi, video/quicktime, image/jpeg, image/png, image/jpg" hidden>
+                    <button class="btn primary-btn" onclick="document.getElementById('file-input').click()">Browse Files</button>
+                </div>
+                
+                <div class="file-info hidden" id="file-info">
+                    <i class="fa-solid fa-file-video text-primary text-2xl mb-2"></i>
+                    <p id="file-name" class="font-semibold"></p>
+                    <p id="file-size" class="text-sm text-muted"></p>
+                    <button class="btn primary-btn mt-4" id="analyze-btn">Analyze Media</button>
+                </div>
+                
+                <div class="webcam-options text-center mt-3" id="webcam-toggle-container" style="display: none;">
+                    <button id="start-webcam-btn" class="btn secondary-btn"><i class="fa-solid fa-camera"></i> Use Webcam (Liveness)</button>
+                </div>
+
+                <div id="webcam-section" class="hidden mt-4 text-center">
+                    <video id="webcam-video" autoplay playsinline style="width: 100%; max-width: 400px; border-radius: 8px; border: 1px solid var(--glass-border);"></video>
+                    <br>
+                    <button id="capture-btn" class="btn primary-btn mt-3"><i class="fa-solid fa-camera"></i> Capture & Analyze</button>
+                    <canvas id="webcam-canvas" class="hidden"></canvas>
+                </div>
+            </div>
+
+            <div id="processing-section" class="section">
+                <div class="loader-container">
+                    <div class="spinner"></div>
+                    <h3 id="processing-status">Extracting Frames...</h3>
+                    <p class="text-sm text-muted">This may take a moment depending on the video length.</p>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <div id="results-section" class="hidden">
+                <h3 class="text-center mb-4">Analysis Complete</h3>
+                
+                <div id="deepfake-result-container">
+                    <div class="result-card">
+                        <h3 class="mb-2">Deepfake Result <i class="fa-solid fa-circle-info text-muted" title="Confidence that this is manipulated media"></i></h3>
+                        <div class="verdict-badge" id="verdict-badge">PENDING</div>
+                        
+                        <div class="confidence-container mt-3">
+                            <p>Confidence Score</p>
+                            <div class="gauge">
+                                <div class="gauge-fill" id="confidence-fill"></div>
+                                <span class="gauge-text" id="confidence-text">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-details">
+                        <div class="explainability-card">
+                            <h4>AI Attention Heatmap</h4>
+                            <img id="heatmap-img" src="" alt="Heatmap Loading..." />
+                            <p class="text-sm text-muted mt-2">Shows where the CNN detected manipulation</p>
+                        </div>
+                        <div class="graph-card">
+                            <h4>Frame-by-Frame Sequence</h4>
+                            <div class="chart-wrapper">
+                                <canvas id="frame-chart"></canvas>
+                            </div>
+                            <p class="text-sm text-muted mt-2">LSTM Temporal consistency</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="liveness-result-container" class="mt-4 hidden">
+                    <div class="result-card">
+                        <h3 class="mb-2">Liveness Result <i class="fa-solid fa-circle-info text-muted" title="Confidence that this is a live, physical person"></i></h3>
+                        <div class="verdict-badge" id="liveness-verdict-badge">PENDING</div>
+                        
+                        <div class="confidence-container mt-3">
+                            <p>Liveness Score</p>
+                            <div class="gauge">
+                                <div class="gauge-fill" id="liveness-fill"></div>
+                                <span class="gauge-text" id="liveness-text">0%</span>
+                            </div>
+                            <p id="liveness-details" class="text-sm text-muted mt-2" style="font-weight: 600; text-align: center;"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons mt-4">
+                    <button class="btn secondary-btn" id="reset-btn">Analyze Another File</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
